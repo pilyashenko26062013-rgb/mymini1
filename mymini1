@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мои игры</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { font-family: sans-serif; background:#17212b; color:#fff; margin:0; padding:16px; text-align:center; }
+  h1 { font-size:22px; margin:16px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:360px; margin:0 auto; }
+  .tile { background:#232e3c; border-radius:16px; padding:22px 6px; font-size:34px; }
+  .tile div { font-size:13px; margin-top:8px; color:#fff; }
+  .screen { display:none; }
+  .screen.active { display:block; }
+  .back { background:#555; color:#fff; border:none; border-radius:10px; padding:10px 16px; margin-bottom:10px; }
+  .btn { background:#2ea6ff; color:#fff; border:none; border-radius:10px; padding:14px 24px; font-size:18px; margin:6px; }
+  input { font-size:20px; padding:10px; width:100px; text-align:center; border-radius:8px; border:none; }
+  .big { font-size:40px; margin:10px; }
+  .board { display:grid; grid-template-columns:repeat(4,64px); gap:8px; justify-content:center; }
+  .card { background:#2ea6ff; border-radius:10px; font-size:28px; padding:14px 0; }
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen active">
+  <h1>🎮 Мои игры</h1>
+  <div class="grid">
+    <div class="tile" onclick="show('game-my')">🕹️<div>Моя игра</div></div>
+    <div class="tile" onclick="show('game-click')">👆<div>Кликер</div></div>
+    <div class="tile" onclick="show('game-guess')">🔢<div>Угадай число</div></div>
+    <div class="tile" onclick="show('game-rps')">✌️<div>Камень-ножницы</div></div>
+    <div class="tile" onclick="show('game-mem')">🃏<div>Найди пару</div></div>
+    <div class="tile" onclick="show('game-fav')">⭐<div>Любимая</div></div>
+  </div>
+</div>
+
+<div id="game-my" class="screen">
+  <button class="back" onclick="show('menu')">← Меню</button>
+  <h1>Моя игра</h1>
+  <p>Здесь будет твоя игра — пришли мне её код, и я вставлю.</p>
+</div>
+
+<div id="game-click" class="screen">
+  <button class="back" onclick="show('menu')">← Меню</button>
+  <h1>Кликер</h1>
+  <div id="cs" class="big">0</div>
+  <button class="btn big" onclick="click1()">👆</button>
+</div>
+
+<div id="game-guess" class="screen">
+  <button class="back" onclick="show('menu')">← Меню</button>
+  <h1>Угадай число 1–100</h1>
+  <input id="gi" type="number"><br>
+  <button class="btn" onclick="check()">Проверить</button>
+  <p id="gt"></p>
+</div>
+
+<div id="game-rps" class="screen">
+  <button class="back" onclick="show('menu')">← Меню</button>
+  <h1>Камень-ножницы-бумага</h1>
+  <button class="btn big" onclick="rps('камень')">✊</button>
+  <button class="btn big" onclick="rps('ножницы')">✌️</button>
+  <button class="btn big" onclick="rps('бумага')">✋</button>
+  <p id="rt"></p>
+</div>
+
+<div id="game-mem" class="screen">
+  <button class="back" onclick="show('menu')">← Меню</button>
+  <h1>Найди пару</h1>
+  <div class="board" id="board"></div>
+  <p id="mt"></p>
+</div>
+
+<div id="game-fav" class="screen">
+  <button class="back" onclick="show('menu')">← Меню</button>
+  <h1>Любимая</h1>
+  <p>Сюда добавим ещё одну игру позже 🙂</p>
+</div>
+
+<script>
+if (window.Telegram?.WebApp) Telegram.WebApp.expand();
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// Кликер
+let n=0;
+function click1(){ n++; document.getElementById('cs').textContent=n; }
+
+// Угадай число
+let secret=Math.floor(Math.random()*100)+1;
+function check(){
+  const v=+document.getElementById('gi').value, t=document.getElementById('gt');
+  if(!v){t.textContent='Введи число!';return;}
+  if(v<secret)t.textContent='Больше ⬆️';
+  else if(v>secret)t.textContent='Меньше ⬇️';
+  else{t.textContent='🎉 Угадала! Загадываю новое.';secret=Math.floor(Math.random()*100)+1;}
+}
+
+// Камень-ножницы-бумага
+function rps(c){
+  const o=['камень','ножницы','бумага'], b=o[Math.floor(Math.random()*3)];
+  document.getElementById('rt').textContent =
+    c===b ? `Ничья! Оба: ${b}` :
+    (c==='камень'&&b==='ножницы')||(c==='ножницы'&&b==='бумага')||(c==='бумага'&&b==='камень')
+    ? `🎉 Ты победила! У бота: ${b}` : `😈 Бот победил. У бота: ${b}`;
+}
+
+// Найди пару
+const icons=['🍓','🍎','🍋','🐱','🍓','🍎','🍋','🐱'];
+let first=null, lock=false;
+function startMem(){
+  const board=document.getElementById('board');
+  board.innerHTML=''; icons.sort(()=>Math.random()-0.5).forEach(i=>{
+    const d=document.createElement('div'); d.className='card'; d.textContent='❓'; d.dataset.v=i;
+    d.onclick=()=>flip(d); board.appendChild(d);
+  });
+  document.getElementById('mt').textContent='';
+}
+function flip(d){
+  if(lock||d.textContent!=='❓')return;
+  d.textContent=d.dataset.v;
+  if(!first){first=d;return;}
+  lock=true;
+  if(first.dataset.v===d.dataset.v){
+    first=null; lock=false;
+    if([...document.querySelectorAll('.card')].every(c=>c.textContent!=='❓'))
+      document.getElementById('mt').textContent='🎉 Все пары найдены!';
+  } else setTimeout(()=>{d.textContent='❓';first.textContent='❓';first=null;lock=false;},700);
+}
+startMem();
+</script>
+
+</body>
+</html>
